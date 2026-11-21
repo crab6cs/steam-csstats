@@ -13,6 +13,35 @@ body { overflow-x:hidden; }
 .panel-message a { color:#8dc8f4; text-decoration:underline; }
 #stats img { max-width:100%; }
 #stats button.pro-metric { cursor:default; }
+/* The upstream stylesheet can be challenged independently of the fragments.
+   Keep the Leetify card usable even when only local CSS is available. */
+#stats .leetify { font-size:14px; line-height:1.4; }
+#stats .leetify > div { display:flex; flex-direction:column; gap:16px; }
+#stats .leetify > div > div:first-child { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+#stats .leetify > div > div:first-child > a:first-child { font-size:20px; font-weight:600; color:#fff; text-decoration:none; }
+#stats .leetify > div > div:first-child img { display:block; height:36px; width:auto; }
+#stats .leetify a { color:#a6adbb; }
+#stats .leetify p { margin:0; }
+#stats .leetify .text-xs { font-size:12px; }
+#stats .leetify .uppercase { text-transform:uppercase; }
+#stats .leetify .text-white { color:#f1f3f5; }
+#stats .leetify-stats { display:flex; flex-direction:column; gap:12px; }
+#stats .leetify-stats > .grid { display:grid; grid-template-rows:repeat(2,auto); grid-auto-flow:column; justify-content:start; column-gap:16px; row-gap:8px; }
+/* Benchmarks are generated locally from the fragment's embedded JSON. */
+#stats .leetify-pro-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+#stats .leetify-pro-row > div { position:relative; min-width:0; padding-top:0; }
+#stats .leetify-pro-row p { margin-bottom:2px; }
+#stats .pro-metric { display:inline-flex; align-items:center; gap:8px; padding:0; border:0; background:transparent; color:#f1f3f5; font:inherit; }
+#stats .csstats-pro-summary { display:block; color:#a6adbb; font-size:10px; line-height:1.4; white-space:normal; }
+#stats .csstats-pro-bar { display:inline-block; position:relative; width:86px; height:6px; background:#41464c; border-radius:3px; }
+#stats .csstats-pro-tick { position:absolute; top:0; height:6px; width:1px; background:#aad9eb; }
+#stats .csstats-pro-marker { position:absolute; top:-1px; height:8px; width:8px; transform:translateX(-50%); background:#ffc52b; border-radius:50%; box-shadow:0 0 0 1px #191e24; }
+#stats .panel-message button { color:#8dc8f4; background:none; border:0; padding:0; text-decoration:underline; cursor:pointer; font:inherit; }
+@media(max-width:540px) {
+  #stats .leetify-pro-row { gap:10px; }
+  #stats .csstats-pro-bar { width:58px; }
+  #stats .pro-metric { flex-wrap:wrap; gap:4px; }
+}
 /* Keep the site's CSS radio tabs usable in this script-free fragment renderer. */
 #stats input[type=radio] { cursor:pointer; }
 @media(max-width:540px) {

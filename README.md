@@ -1,18 +1,43 @@
 # Steam Profile CS Stats
 
+Show Leetify and FACEIT statistics directly on Steam Community profiles. Built for Steam through Millennium + Extendium; also loadable as an unpacked Chromium extension.
 
-Chrome extension for Steam Community profile pages.
+## Features
 
+- Leetify aim, preaim and time-to-damage comparisons against tracked professional players, with distribution bars and individual pro values on hover.
+- KD, headshot kills, accuracy, KAST, utility, positioning, rating and other available statistics.
+- FACEIT profile information, ELO, peak ELO and match statistics.
+- A shortcut to the full statistics page on csst.at.
+- Explicit loading of the extra Leetify metrics, visible errors and retry support.
+- Bundled provider styling so a blocked stylesheet-discovery request does not break the cards.
 
-1. Hides `.leetify-extension-stats-wrapper`, including wrappers inserted later by another extension.
-2. Adds a **View full CS stats** button above the panels. It replaces `.com` with `.rip` in the Steam profile URL and opens a new tab. For example, `https://steamcommunity.rip/id/crab6` redirects to `https://csst.at/profile/crab6`.
-3. Displays the content from `https://csst.at/crab6/leetify`, then `https://csst.at/crab6/faceit`, immediately above `.profile_customization_area`.
+## Install in Steam
 
+1. Install [Millennium](https://steambrew.app/) and [Extendium](https://github.com/BossSloth/Extendium).
+2. Download this repository as a ZIP and extract it to a permanent folder.
+3. In Steam, open Extendium's extension manager and choose **Advanced extension management**.
+4. Enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`.
+5. Open or refresh a Steam Community profile.
 
-The identifier comes from the profile being viewed, not the signed-in user. Both `/id/<vanity>` and `/profiles/<SteamID64>` profile URLs are supported. For numeric IDs, statistics availability depends on csst.at resolving that identifier. Profile subpages (inventory, friends, etc.) are left alone. On profiles without `.profile_customization_area`, the panels are prepended to `.profile_leftcol` instead. This also supports profiles with only recent activity and comments.
+For an existing installation, replace the extension files, click **Reload** on its card in the extension manager, then refresh the profile.
 
-Version 1.2.0 fixes failed embedded pages in Steam/Extendium by rendering sanitized fragments into script-free sandboxed frames. It no longer navigates frames to extension URLs. Statistics and CSS still load through the service worker; remote JavaScript is never executed. Cloudflare verification pages are reported explicitly, with a full-profile link and Retry button.
+## Install in Chrome / Chromium
 
-After replacing an existing Extendium installation, restart Steam and reopen a profile to load the updated content scripts and service worker.
+Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder. Open a Steam Community profile. Click the extension's toolbar action to toggle the panels.
 
-Development checks: install Node.js and Google Chrome, run `npm install`, then `npm test`. Browser tests use mocked statistics to verify rendering and sanitization independently of provider availability.
+## Privacy and data sources
+
+Statistics are fetched from public [csst.at](https://csst.at/) profile fragments. The extension requests storage access for its on/off setting and network access to csst.at. It does not read Steam cookies or use API keys. Remote HTML is sanitized and remote JavaScript is not executed. Provider images and outbound links may use other HTTPS hosts.
+
+Leetify and FACEIT names, logos and statistics belong to their respective providers. `provider.css` is a bundled snapshot of the public csst.at stylesheet, retrieved on 21 November 2026; its original rights remain with its owners. This project is not affiliated with Valve, Leetify, FACEIT or csst.at.
+
+## Version 1.3.0
+
+- Render pro comparisons locally from embedded `data-pro-distribution` data.
+- Always request `/<profile>/leetify-extra` for metrics that may be missing from the initial card.
+- Apply out-of-band metric replacements by ID or explicit target selector.
+- Replace unresolved loading placeholders with unavailable markers and provide a retry action on request failure.
+- Preserve the sandboxed frame integration needed by Steam/Extendium.
+
+Validated with JavaScript syntax checks, browser fixtures covering cold/prefilled data and request failure/retry, and a live Steam profile check. Availability and freshness of statistics depend on the upstream providers.
+

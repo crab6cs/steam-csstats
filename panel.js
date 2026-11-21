@@ -35,14 +35,91 @@ globalThis.renderSteamCSStats = async (target, profile, kind, resize) => {
   }
   function applyOutOfBand(body) {
     for (const update of [...body.querySelectorAll('[hx-swap-oob]')]) {
-      const destination = [...target.querySelectorAll('[id]')].find(element=>element.id === update.id);
-      const mode = update.getAttribute('hx-swap-oob');
+      const [mode, selector] = update.getAttribute('hx-swap-oob').split(':', 2);
+      // HTMX permits a target selector instead of an id on the response node.
+      // Restrict it to ids within this panel, never the surrounding Steam page.
+      const id = selector?.startsWith('#') ? selector.slice(1) : update.id;
+      const destination = [...target.querySelectorAll('[id]')].find(element=>element.id === id);
       update.removeAttribute('hx-swap-oob');
       if (destination) {
         if (mode === 'innerHTML') destination.replaceChildren(...update.childNodes);
         else destination.replaceWith(update);
       } else update.remove();
     }
+  }
+  function renderProComparisons() {
+    for (const button of target.querySelectorAll('[data-pro-distribution]')) {
+      if (button.dataset.comparisonReady) continue;
+      try {
+        const data = JSON.parse(button.dataset.proDistribution);
+        if (!Number.isFinite(data.value) || typeof data.higher !== 'boolean') continue;
+        const players = (Array.isArray(data.players) ? data.players : [])
+          .filter(player => Number.isFinite(player.value)).slice(0, 200);
+        if (!players.length) continue;
+        const count = players.filter(player => data.higher ? data.value > player.value : data.value < player.value).length;
+        const standing = count === 0 ? `behind all ${players.length} pros` : `beats ${count} of ${players.length} pros`;
+        const summary = document.createElement('span');
+        summary.className = 'csstats-pro-summary'; summary.textContent = standing;
+        const bar = document.createElement('span'); bar.className = 'csstats-pro-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        const values = players.map(player => player.value).concat(data.value);
+        const low = Math.min(...values), high = Math.max(...values);
+        const position = value => high === low ? 50 : 4 + 92 * (value - low) / (high - low);
+        for (const player of players) {
+          const tick = document.createElement('span'); tick.className = 'csstats-pro-tick';
+          tick.style.left = `${position(player.value)}%`; bar.append(tick);
+        }
+        const marker = document.createElement('span'); marker.className = 'csstats-pro-marker';
+        marker.style.left = `${position(data.value)}%`; bar.append(marker);
+        button.querySelector('.pro-metric__hint')?.remove();
+        button.append(bar);
+        button.closest('div')?.append(summary);
+        const decimals = Number.isInteger(data.decimals) ? Math.max(0, Math.min(4, data.decimals)) : 1;
+        const format = value => `${value.toFixed(decimals)}${data.unit || ''}`;
+        button.title = `${data.title || 'Metric'}: ${format(data.value)}; ${standing}. ${data.higher ? 'Higher' : 'Lower'} is better.\n` +
+          players.slice().sort((a,b) => data.higher ? b.value-a.value : a.value-b.value)
+            .map(player => `${player.name}: ${format(player.value)}`).join('\n');
+        button.setAttribute('aria-label', `${data.title || 'Metric'} ${format(data.value)}: ${standing}`);
+        button.removeAttribute('aria-haspopup'); button.removeAttribute('aria-controls');
+        button.dataset.comparisonReady = 'true';
+      } catch (error) { console.warn('Could not render pro benchmark', error); }
+    }
+  }
+  function finishSkeletons(error) {
+    for (const skeleton of target.querySelectorAll('.data-skeleton')) {
+      skeleton.classList.remove('data-skeleton', 'data-skeleton--value');
+      skeleton.removeAttribute('aria-hidden'); skeleton.removeAttribute('role');
+      skeleton.textContent = '—';
+      skeleton.title = error || 'This statistic is not available from the provider.';
+    }
+  }
+  async function loadLeetifyExtra() {
+    // This is a separate page-level request on csst.at, not necessarily an
+    // hx-get descendant of the .leetify card. Always request it explicitly.
+    const extraPath = `/${encodeURIComponent(profile)}/leetify-extra`;
+    visited.add(new URL(extraPath, BASE).href);
+    try {
+      applyOutOfBand(await getFragment(extraPath));
+      // A replaced preaim/TTD element may have contained a rendered summary.
+      target.querySelectorAll('.csstats-pro-summary').forEach(node => node.remove());
+      target.querySelectorAll('[data-comparison-ready]').forEach(node => {
+        delete node.dataset.comparisonReady;
+        node.querySelector('.csstats-pro-bar')?.remove();
+      });
+      finishSkeletons();
+    } catch (error) {
+      console.warn(`Could not load ${extraPath}`, error);
+      finishSkeletons(`Extra Leetify statistics unavailable: ${error.message}`);
+      const note = document.createElement('p'); note.className = 'panel-message';
+      note.setAttribute('role', 'status');
+      note.textContent = `Extra Leetify statistics unavailable: ${error.message}. `;
+      const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = 'Retry';
+      retry.addEventListener('click', async () => {
+        retry.disabled = true; note.remove(); await loadLeetifyExtra(); renderProComparisons(); resize();
+      });
+      note.append(retry); target.append(note);
+    }
+    renderProComparisons(); resize();
   }
   async function loadExtras() {
     // Reproduce only automatic read-only fragment loads. Never run remote scripts.
@@ -81,7 +158,9 @@ globalThis.renderSteamCSStats = async (target, profile, kind, resize) => {
         for (const extra of body.querySelectorAll('[hx-swap-oob]')) extra.remove();
         target.replaceChildren(...body.childNodes);
       }
-      resize(); await loadExtras(); await stylePromise; resize();
+      renderProComparisons(); resize();
+      if (kind === 'leetify') await loadLeetifyExtra();
+      await loadExtras(); await stylePromise; resize();
     } catch(error) {
       const message=document.createElement('p');message.className='panel-message';
       message.textContent=`Could not load ${kind === 'leetify' ? 'Leetify' : 'FACEIT'} stats: ${error.message}. `;

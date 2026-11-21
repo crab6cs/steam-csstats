@@ -19,19 +19,14 @@ async function fetchText(path) {
   return text;
 }
 async function stylesheet() {
-  const local = await (await fetch(chrome.runtime.getURL('panel.css'))).text();
-  try {
-    if (!cssURL) {
-      const html = await fetchText('/');
-      const match = html.match(/(?:href=["'])(\/assets\/css\/[^"']+\.css)(?:["'])/i);
-      if (!match) return local;
-      cssURL = new URL(match[1], BASE).href;
-    }
-    const css = await fetchText(cssURL);
-    return css.replace(/url\(\s*(["']?)([^)"']+)\1\s*\)/gi, (all, quote, raw) => {
-      try { const url = new URL(raw.trim(), cssURL); return ['https:','data:'].includes(url.protocol) ? `url("${url.href}")` : 'url("")'; } catch { return 'url("")'; }
-    }) + '\n' + local;
-  } catch { cssURL = undefined; return local; }
+  // Bundle the inspected provider layout: homepage verification must not turn
+  // either card into unstyled HTML. panel.css supplies our scoped overrides.
+  const sheets = await Promise.all(['provider.css', 'panel.css'].map(async name => {
+    const response = await fetch(chrome.runtime.getURL(name));
+    if (!response.ok) throw new Error('Could not load bundled statistics styles');
+    return response.text();
+  }));
+  return sheets.join('\n');
 }
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   // Only our content script on a Steam profile may use the service proxy.

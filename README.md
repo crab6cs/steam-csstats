@@ -41,3 +41,4 @@ Leetify and FACEIT names, logos and statistics belong to their respective provid
 
 Validated with JavaScript syntax checks, browser fixtures covering cold/prefilled data and request failure/retry, and a live Steam profile check. Availability and freshness of statistics depend on the upstream providers.
 
+

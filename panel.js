@@ -141,6 +141,24 @@ globalThis.renderSteamCSStats = async (target, profile, kind, resize) => {
       for(const attr of [...node.attributes]) if(attr.name.startsWith('hx-')) node.removeAttribute(attr.name);
     }
   }
+  function renderApiStats(metrics) {
+    const card = document.createElement('section');
+    card.className = kind;
+    const title = document.createElement('h2');
+    title.textContent = kind === 'leetify' ? 'Leetify' : 'FACEIT';
+    const list = document.createElement('dl');
+    for (const [label, value] of metrics) {
+      if (!(Number.isFinite(value) || (typeof value === 'string' && value.trim()))) continue;
+      const term = document.createElement('dt');
+      term.textContent = label;
+      const detail = document.createElement('dd');
+      detail.textContent = typeof value === 'number' ? value.toLocaleString(undefined, {maximumFractionDigits: 2}) : value;
+      list.append(term, detail);
+    }
+    if (!list.childElementCount) throw new Error('The API returned no supported stats for this profile');
+    card.append(title, list);
+    target.replaceChildren(card);
+  }
   async function start() {
     try {
       const stylePromise = chrome.runtime.sendMessage({type:'stylesheet'}).then(response=>{
@@ -149,6 +167,14 @@ globalThis.renderSteamCSStats = async (target, profile, kind, resize) => {
           document.head.prepend(style);
         }
       }).catch(()=>{});
+      const api = await chrome.runtime.sendMessage({type: 'api-stats', profile, kind});
+      if (!api?.ok) throw new Error(api?.error || 'Could not load API statistics');
+      if (api.available) {
+        renderApiStats(api.metrics);
+        await stylePromise;
+        resize();
+        return;
+      }
       const body = await getFragment(path);
       if (!body.textContent.trim()) throw new Error('No statistics found for this profile');
       // Exclude sidebar avatar/rank updates included alongside the provider card.

@@ -10,7 +10,7 @@ test('proxy restricts senders and endpoints, detects verification, and does not 
   const runtime = {id:'test',getURL:p=>`chrome-extension://test/${p}`,onMessage:{addListener:f=>listener=f},onInstalled:{addListener(){}},onStartup:{addListener(){}}};
   const context = {URL,AbortSignal,Date,Map,chrome:{runtime,storage:{onChanged:{addListener(){}}},action:{onClicked:{addListener(){}}}},fetch:async url=>{
     requests.push(url);
-    return {ok:true,url,headers:{get:()=>null},text:async()=>url.endsWith('panel.css')?'body{margin:0}':url==='https://csst.at/'?'<link href="/assets/css/hash/main.css">':url.endsWith('.css')?'div{background:url(../../image.png)}':challenged?'<title>Just a moment...</title>':'<div class="leetify">KD 1.26</div>'};
+    return {ok:true,url,headers:{get:()=>null},text:async()=>url.endsWith('panel.css')?'body{margin:0}':url==='https://csst.at/'?'<link href="/assets/css/hash/main.css">':url.endsWith('.css')?'div{background:url(https://csst.at/assets/image.png)}':challenged?'<title>Just a moment...</title>':'<div class="leetify">KD 1.26</div>'};
   }};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'background.js'),'utf8'),context);
   const sender={id:'test',url:'https://steamcommunity.com/id/crab6/'};
@@ -39,6 +39,7 @@ test('sandboxed panels render, resize, sanitize remote HTML, retry, and toggle',
     await page.evaluate(()=>{
       window.retryCount=0;
       window.chrome={runtime:{sendMessage:async m=>{
+        if(m.type==='api-stats')return {ok:true,available:false};
         if(m.type==='stylesheet')return {ok:true,css:'body{margin:0;font:16px Arial} #stats{padding:12px}'};
         if(m.path.endsWith('/faceit') && !window.retryCount++)return {ok:false,error:'csst.at requires browser verification'};
         return {ok:true,html:'<div class="'+(m.path.endsWith('/leetify')?'leetify':'faceit')+'"><h2>Verified statistics</h2><p>KD 1.26</p><script>parent.compromised=true</script><img src="x" onerror="parent.compromised=true"><a href="javascript:alert(1)">Unsafe</a><a href="https://leetify.com/">Full stats</a></div>'};
@@ -63,4 +64,40 @@ test('sandboxed panels render, resize, sanitize remote HTML, retry, and toggle',
     assert.equal(await frames.count(),2);
     assert.ok(await frames.first().evaluate(e=>parseFloat(e.style.height)>=100));
   } finally {await browser.close();}
+});
+
+test('API key stays in the background worker and is sent only to csst.at', async () => {
+  const key = 'synthetic-key-for-unit-test';
+  const sender = {id: 'test', url: 'https://steamcommunity.com/id/crab6'};
+  const noop = {addListener() {}};
+  let listener, storedKey, calls = 0, rejectRequest = false;
+  const chrome = {
+    runtime: {id: 'test', onMessage: {addListener(fn) { listener = fn; }}, onInstalled: noop, onStartup: noop},
+    storage: {session: {get: async () => ({csstApiKey: storedKey})}, onChanged: noop},
+    action: {onClicked: noop}
+  };
+  const fetch = async (url, options) => {
+    calls++;
+    assert.equal(url.href, 'https://api.csst.at/crab6/faceit');
+    assert.equal(options.headers.Authorization, 'Bearer ' + key);
+    assert.equal(options.redirect, 'error');
+    if (rejectRequest) throw new Error('Potentially sensitive error: ' + key);
+    return {ok: true, json: async () => ({faceit: {nickname: key, elo: 1878}, extra: key})};
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'background.js'), 'utf8'), {URL, AbortSignal, chrome, fetch});
+  const message = {type: 'api-stats', profile: 'crab6', kind: 'faceit'};
+  const request = () => new Promise(resolve => listener(message, sender, resolve));
+  assert.equal((await request()).available, false);
+  assert.equal(calls, 0);
+  storedKey = key;
+  const result = await request();
+  assert.equal(result.ok, true);
+  assert.equal(JSON.stringify(result.metrics), '[["Elo",1878]]');
+  assert.ok(!JSON.stringify(result).includes(key));
+  rejectRequest = true;
+  const failure = await request();
+  assert.equal(failure.ok, false);
+  assert.ok(!JSON.stringify(failure).includes(key));
+  assert.equal(listener(message, {...sender, url: 'https://example.com'}, () => assert.fail()), undefined);
+  assert.equal(listener({...message, kind: 'https://example.com'}, sender, () => assert.fail()), undefined);
 });

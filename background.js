@@ -3,8 +3,8 @@ const BASE = 'https://csst.at';
 const cache = new Map();
 let cssURL;
 function apiMetrics(data, kind, key) {
-    const stats = kind === 'leetify' ? data?.leetify : (data?.faceit ?? data?.player ?? data);
-    const game = stats?.games?.cs2 ?? stats?.cs2 ?? stats;
+    const stats = data?.leetify;
+    const game = data?.basic?.cs2;
     const metrics = kind === 'leetify' ? [
       ['Aim Rating', stats?.aimRating],
       ['Leetify Rating', stats?.leetifyRating],
@@ -15,10 +15,13 @@ function apiMetrics(data, kind, key) {
       ['Preaim', stats?.preaim],
       ['Reaction Time', stats?.reactionTime]
     ] : [
-      ['Nickname', stats?.nickname ?? game?.nickname],
-      ['Level', game?.skill_level ?? game?.level],
-      ['Elo', game?.faceit_elo ?? game?.elo],
-      ['Region', game?.region]
+      ['Nickname', data?.basic?.nickname],
+      ['Level', game?.skill_level],
+      ['Elo', game?.elo],
+      ['Region', game?.region],
+      ['Matches', data?.cs2?.matches],
+      ['K/D', data?.cs2?.kd_ratio],
+      ['Win Rate (%)', data?.cs2?.win_rate_percent]
     ];
     return metrics.filter(([, value]) =>
       Number.isFinite(value) || (typeof value === 'string' && value.trim() && !value.includes(key)));

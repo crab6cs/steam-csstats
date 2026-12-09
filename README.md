@@ -25,6 +25,16 @@ For an existing installation, replace the extension files, click **Reload** on i
 
 Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder. Open a Steam Community profile. Click the extension's toolbar action to toggle the panels.
 
+## API key setup
+
+A csst.at API key with Leetify and FACEIT access is required for API-backed stats. Follow the [csst.at API access instructions](https://csst.at/api) to request a key. The provider recommends server-side key storage. Confirm with the operator that your key is approved for browser-side use before using these extension settings.
+
+1. In Chrome, open **Steam Profile CS Stats → Extension options**.
+2. Enter your key in **csst.at API key** and click **Save for this session**.
+3. Refresh the Steam profile. Re-enter the key after Chrome restarts or the extension reloads.
+
+The key lives in Chrome session storage. The background worker sends it as a bearer token over HTTPS to the documented [csst.at API](https://api.csst.at/docs). It calls **GET /{steam_identifier}/leetify** and **GET /{steam_identifier}/faceit**. Never put a real key in the repository or extension files.
+
 ## Privacy and data sources
 
 Statistics are fetched from public [csst.at](https://csst.at/) profile fragments. The extension requests storage access for its on/off setting and network access to csst.at. It does not read Steam cookies or use API keys. Remote HTML is sanitized and remote JavaScript is not executed. Provider images and outbound links may use other HTTPS hosts.

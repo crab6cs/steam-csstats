@@ -82,7 +82,7 @@ test('API key stays in the background worker and is sent only to csst.at', async
     assert.equal(options.headers.Authorization, 'Bearer ' + key);
     assert.equal(options.redirect, 'error');
     if (rejectRequest) throw new Error('Potentially sensitive error: ' + key);
-    return {ok: true, json: async () => ({faceit: {nickname: key, elo: 1878}, extra: key})};
+    return {ok: true, json: async () => ({basic: {nickname: key, cs2: {elo: 1878}}, extra: key})};
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'background.js'), 'utf8'), {URL, AbortSignal, chrome, fetch});
   const message = {type: 'api-stats', profile: 'crab6', kind: 'faceit'};

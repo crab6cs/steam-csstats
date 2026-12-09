@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Steam Profile CS Stats",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Show csst.at Leetify and FACEIT stats on Steam profiles, with a .rip shortcut.",
-  "options_ui": {"page": "options.html", "open_in_tab": true},
+  "options_page": "options.html",
   "permissions": [
     "storage"
   ],

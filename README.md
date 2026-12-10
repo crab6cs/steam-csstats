@@ -2,6 +2,8 @@
 
 Show Leetify and FACEIT statistics directly on Steam Community profiles. Built for Steam through Millennium + Extendium; also loadable as an unpacked Chromium extension.
 
+![Leetify and FACEIT stats on a Steam profile](docs/steam-profile-preview.png)
+
 ## Features
 
 - Leetify aim, preaim and time-to-damage comparisons against tracked professional players, with distribution bars and individual pro values on hover.
